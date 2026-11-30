@@ -126,13 +126,18 @@ fun TrendsScreen(viewModel: CgmViewModel) {
                 unit = state.unit,
                 period = period,
             )
+            // Directly under the time in range, because the mean is what the
+            // percentage above it is made of: a window can hold its range and
+            // still sit high in it, and reading those two figures together is
+            // what tells them apart. Below the charts the mean was three cards
+            // and a scroll away from the one number it qualifies.
+            SummaryCard(stats)
             DailyPatternCard(
                 profile = timeOfDay,
                 thresholds = state.snapshot?.thresholds ?: GlucoseThresholds.Default,
                 unit = state.unit,
             )
             ForecastReliabilityCard(viewModel)
-            SummaryCard(stats)
         }
 
         // Insulin outside the readings branch above, because a dose is not a

@@ -11,6 +11,19 @@ was actually running — which matters most for the builds that are sideloaded o
 the developer's own phone. A version that has been tagged carries its date; one that has only
 been built carries `unreleased` in place of a date, and the number is still there.
 
+## [3.8.1] - 2026-11-30
+
+### Changed
+
+- **The glucose average sits directly under the time in range on Trends.** The
+  mean is what the percentage above it is made of, and the two only mean
+  something read together: a window can hold its range and still sit high inside
+  it, and the average is the figure that tells those apart. It was below the
+  daily pattern and the forecast card — three cards and a scroll from the one
+  number it qualifies, which reads as a footnote to the charts rather than as
+  part of the summary at the top of the screen. The reading count travels with
+  it, since it is the same kind of fact about the same window.
+
 ## [3.8.0] - 2026-11-28
 
 ### Changed
