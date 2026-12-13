@@ -384,12 +384,79 @@ class StatisticsTest {
 
     @Test
     fun `coverage survives irregular cadence`() {
-        // The 15-minute graph backfill must not look like missing data beyond
-        // what it actually is.
+        // A day recovered from LibreLinkUp's 15-minute graph is a day of data,
+        // not a third of one. Measured against 5-minute buckets it could never
+        // score above 33%, which is what made ninety days read far emptier than
+        // forty-five of the same history.
         val stats = StatisticsCalculator.compute(
             series(List(96) { 120.0 }, spacingMinutes = 15), thresholds, dayAgo, now,
         )
-        assertTrue(stats.coverage > 0.3, "coverage was ${stats.coverage}")
+        assertTrue(stats.coverage > 0.95, "coverage was ${stats.coverage}")
+        assertTrue(stats.isReliable)
+    }
+
+    @Test
+    fun `whole percentages add up to one hundred`() {
+        // Eight readings: four in range and one in each of the other four bands,
+        // so every band is an exact 12.5% or 50%. Rounded one at a time they all
+        // round up and the column totals 102.
+        val stats = StatisticsCalculator.compute(
+            series(listOf(50.0, 65.0, 120.0, 120.0, 120.0, 120.0, 220.0, 300.0)),
+            thresholds, dayAgo, now,
+        )
+        assertEquals(100, stats.zonePercents.values.sum())
+        assertEquals(50, stats.zonePercents[Zone.IN_RANGE])
+    }
+
+    @Test
+    fun `whole percentages are exhaustive over any split`() {
+        // Not only the awkward one above: no split of a window may print a column
+        // that fails to add up.
+        (1..60).forEach { inRange ->
+            val values = List(inRange) { 120.0 } +
+                List(60 - inRange) { if (it % 3 == 0) 50.0 else if (it % 3 == 1) 65.0 else 300.0 }
+            val stats = StatisticsCalculator.compute(
+                series(values), thresholds, dayAgo, now,
+            )
+            assertEquals(100, stats.zonePercents.values.sum(), "split at $inRange")
+        }
+    }
+
+    @Test
+    fun `a band never entered is left at zero`() {
+        val stats = StatisticsCalculator.compute(
+            series(listOf(120.0, 120.0, 130.0)), thresholds, dayAgo, now,
+        )
+        assertEquals(0, stats.zonePercents[Zone.URGENT_LOW])
+        assertEquals(100, stats.zonePercents[Zone.IN_RANGE])
+    }
+
+    @Test
+    fun `days with data counts days rather than scaling coverage`() {
+        // Ten minutes of readings on each of three days inside a four-day window,
+        // which is 0.5% of the window's time and three of its four days. Scaling
+        // coverage would have called it nought days.
+        val fourDays = 4 * 24 * 60 * 60 * 1000L
+        val start = now - fourDays
+        val readings = (0..2).flatMap { day ->
+            (0..1).map { i ->
+                GlucoseReading(
+                    valueMgdl = 120.0,
+                    timestampMillis = start + day * 24 * 60 * 60 * 1000L + i * 5 * 60_000L,
+                )
+            }
+        }
+        val stats = StatisticsCalculator.compute(readings, thresholds, start, now)
+        assertEquals(3, stats.daysWithData)
+        assertTrue(stats.coverage < 0.02, "coverage was ${stats.coverage}")
+    }
+
+    @Test
+    fun `days with data never exceeds the window`() {
+        val stats = StatisticsCalculator.compute(
+            series(List(288) { 120.0 }), thresholds, dayAgo, now,
+        )
+        assertEquals(1, stats.daysWithData)
     }
 
     @Test

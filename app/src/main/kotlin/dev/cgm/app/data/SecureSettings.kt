@@ -178,6 +178,21 @@ class SecureSettings(private val context: Context) : SessionStore {
         context.dataStore.edit { it[KEY_DISCLAIMER] = version }
     }
 
+    /**
+     * Which shape of hourly rollup is in the database, or 0 for a table written
+     * before anyone was counting.
+     *
+     * A number here rather than a Room migration because nothing about the schema
+     * changes — the meaning of a column does, and a migration cannot recompute a
+     * summary from readings it is not allowed to read mid-upgrade.
+     */
+    suspend fun rollupFormatVersionOnce(): Int =
+        context.dataStore.data.map { it[KEY_ROLLUP_FORMAT] ?: 0 }.first()
+
+    suspend fun saveRollupFormatVersion(version: Int) {
+        context.dataStore.edit { it[KEY_ROLLUP_FORMAT] = version }
+    }
+
     suspend fun saveUnitOverride(unit: GlucoseUnit?) {
         context.dataStore.edit {
             if (unit == null) it.remove(KEY_UNIT) else it[KEY_UNIT] = unit.name
@@ -443,6 +458,7 @@ class SecureSettings(private val context: Context) : SessionStore {
         val KEY_RANGES: Preferences.Key<String> = stringPreferencesKey("threshold_overrides")
         val KEY_UNIT: Preferences.Key<String> = stringPreferencesKey("display_unit")
         val KEY_DISCLAIMER: Preferences.Key<Int> = intPreferencesKey("disclaimer_version")
+        val KEY_ROLLUP_FORMAT: Preferences.Key<Int> = intPreferencesKey("rollup_format_version")
         val KEY_REMINDER_SHOWN: Preferences.Key<Long> = longPreferencesKey("reminder_last_shown")
         val KEY_REMINDER_OFF: Preferences.Key<Boolean> = booleanPreferencesKey("reminder_off")
         val KEY_LANGUAGE: Preferences.Key<String> = stringPreferencesKey("language_tag")

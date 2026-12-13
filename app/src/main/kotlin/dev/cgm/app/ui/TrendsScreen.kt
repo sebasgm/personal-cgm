@@ -242,10 +242,24 @@ private fun PeriodChips(selected: TrendPeriod, onSelect: (TrendPeriod) -> Unit) 
     }
 }
 
+/**
+ * How much of the window the figures below actually rest on.
+ *
+ * Two different facts, because they fail differently and the card used to print
+ * one of them twice. [GlucoseStatistics.daysWithData] is a count of days that
+ * hold any reading at all, so a day the phone was off is visibly absent;
+ * [GlucoseStatistics.coverage] is how much of the window's time was recorded, so
+ * a gap every night shows up even though no day is missing. Said together they
+ * answer "is there a hole in this, or is it merely thin".
+ *
+ * It used to show coverage multiplied by the window's length, which is neither:
+ * forty-five days of data with twenty minutes missing a night reported "44 of 45
+ * days", and no day was missing.
+ */
 @Composable
 private fun CoverageNotice(stats: GlucoseStatistics, period: TrendPeriod) {
     val percent = (stats.coverage * 100).roundToInt()
-    val daysCovered = (stats.coverage * period.days).roundToInt()
+    val daysCovered = stats.daysWithData
 
     Card(
         colors = CardDefaults.cardColors(
@@ -311,12 +325,13 @@ private fun TimeInRangeCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(10.dp))
+            val percents = stats.zonePercents
             ZONE_ORDER.forEach { (zone, labelRes) ->
-                val fraction = stats.zoneFractions[zone] ?: 0.0
                 ZoneBar(
                     label = stringResource(labelRes),
                     range = thresholds.rangeLabel(zone, unit),
-                    fraction = fraction,
+                    fraction = stats.zoneFractions[zone] ?: 0.0,
+                    percent = percents[zone] ?: 0,
                     zone = zone,
                     muted = !stats.isReliable,
                 )
@@ -401,13 +416,14 @@ private fun TimeInRangeDetail(
                 StackedZoneBar(stats, muted = !stats.isReliable, height = 40.dp)
 
                 Spacer(Modifier.height(20.dp))
+                val percents = stats.zonePercents
                 ZONE_ORDER.forEach { (zone, labelRes) ->
-                    val fraction = stats.zoneFractions[zone] ?: 0.0
                     ZoneDetailRow(
                         label = stringResource(labelRes),
                         range = thresholds.rangeLabel(zone, unit),
                         unitSuffix = unit.suffix,
-                        fraction = fraction,
+                        fraction = stats.zoneFractions[zone] ?: 0.0,
+                        percent = percents[zone] ?: 0,
                         zone = zone,
                         muted = !stats.isReliable,
                     )
@@ -439,6 +455,7 @@ private fun ZoneDetailRow(
     range: String,
     unitSuffix: String,
     fraction: Double,
+    percent: Int,
     zone: Zone,
     muted: Boolean,
 ) {
@@ -468,7 +485,7 @@ private fun ZoneDetailRow(
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                "${(fraction * 100).roundToInt()}%",
+                "$percent%",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
@@ -555,6 +572,7 @@ private fun ZoneBar(
     label: String,
     range: String,
     fraction: Double,
+    percent: Int,
     zone: Zone,
     muted: Boolean,
 ) {
@@ -593,8 +611,10 @@ private fun ZoneBar(
                 )
             }
         }
+        // The apportioned percentage, not this bar's own rounding: the column of
+        // them has to add up to 100, and five independent roundings do not.
         Text(
-            "${(fraction * 100).roundToInt()}%",
+            "$percent%",
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(start = 10.dp),

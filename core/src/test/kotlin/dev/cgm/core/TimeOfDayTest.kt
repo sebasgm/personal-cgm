@@ -14,7 +14,7 @@ class TimeOfDayProfilerTest {
         localHour: Int,
         value: Double,
         count: Int = 12,
-        coverageBuckets: Int = 12,
+        coverageBuckets: Int = StatisticsCalculator.COVERAGE_BUCKETS_PER_HOUR,
     ) = HourlyBin(
         localDate = date,
         localHour = localHour,
@@ -30,7 +30,7 @@ class TimeOfDayProfilerTest {
             localHour = localHour,
             bins = GlucoseHistogram.of((0 until 60).map { from + (to - from) * it / 59.0 }),
             readingCount = 60,
-            coverageBuckets = 12,
+            coverageBuckets = StatisticsCalculator.COVERAGE_BUCKETS_PER_HOUR,
         )
 
     private fun fullWeek(valueAt: (hour: Int) -> Double): List<HourlyBin> =
@@ -148,7 +148,9 @@ class TimeOfDayProfilerTest {
     fun `partial hours lower coverage without losing the readings`() {
         val sparse = (1..7).flatMap { day ->
             (0 until 24).map { h ->
-                hour("2026-09-0$day", h, 120.0, count = 3, coverageBuckets = 3)
+                // A quarter of each hour: three readings inside one bucket of the
+                // four a full hour holds.
+                hour("2026-09-0$day", h, 120.0, count = 3, coverageBuckets = StatisticsCalculator.COVERAGE_BUCKETS_PER_HOUR / 4)
             }
         }
         val profile = TimeOfDayProfiler.of(sparse)
@@ -231,7 +233,9 @@ class TimeOfDayProfilerTest {
     @Test
     fun `an hourly slice is fully covered by one complete hour a day`() {
         val profile = TimeOfDayProfiler.of(
-            (1..7).map { hour("2026-09-0$it", 9, 120.0, count = 12, coverageBuckets = 12) }
+            (1..7).map {
+                hour("2026-09-0$it", 9, 120.0, count = 12, coverageBuckets = StatisticsCalculator.COVERAGE_BUCKETS_PER_HOUR)
+            }
         )
 
         assertEquals(1.0, profile.hours[9].coverage)
@@ -258,7 +262,7 @@ class ZoneAwarenessTest {
         localHour = localHour,
         bins = GlucoseHistogram.of(List(12) { 120.0 }),
         readingCount = 12,
-        coverageBuckets = 12,
+        coverageBuckets = StatisticsCalculator.COVERAGE_BUCKETS_PER_HOUR,
         zoneId = zone,
     )
 

@@ -91,8 +91,10 @@ data class ReadingAggregate(
     val inRange: Int,
     val high: Int,
     val veryHigh: Int,
-    /** Distinct 5-minute buckets containing data, for coverage. */
+    /** Distinct coverage buckets containing data, at the width passed in. */
     val buckets: Int,
+    /** Distinct days of the window containing data, counted from its start. */
+    val days: Int,
 )
 
 @Dao
@@ -107,7 +109,8 @@ interface ReadingDao {
                SUM(CASE WHEN valueMgdl >= :low AND valueMgdl <= :high THEN 1 ELSE 0 END) AS inRange,
                SUM(CASE WHEN valueMgdl > :high AND valueMgdl <= :veryHigh THEN 1 ELSE 0 END) AS high,
                SUM(CASE WHEN valueMgdl > :veryHigh THEN 1 ELSE 0 END) AS veryHigh,
-               COUNT(DISTINCT timestampMillis / 300000) AS buckets
+               COUNT(DISTINCT (timestampMillis - :startMillis) / :bucketMillis) AS buckets,
+               COUNT(DISTINCT (timestampMillis - :startMillis) / :dayMillis) AS days
         FROM readings
         WHERE timestampMillis BETWEEN :startMillis AND :endMillis
         """
@@ -119,6 +122,17 @@ interface ReadingDao {
         low: Double,
         high: Double,
         veryHigh: Double,
+        /**
+         * Bucket width, bound rather than written into the SQL.
+         *
+         * It used to read `timestampMillis / 300000`, which was a second copy of
+         * the width held in [dev.cgm.core.StatisticsCalculator] — and the copy
+         * nobody would think to change. It also divided the epoch into buckets
+         * rather than the window, so the same readings bucketed differently here
+         * than in the calculator the screen compares against.
+         */
+        bucketMillis: Long,
+        dayMillis: Long,
     ): ReadingAggregate
 
     /**

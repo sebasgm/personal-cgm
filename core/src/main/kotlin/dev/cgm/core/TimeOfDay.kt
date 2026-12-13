@@ -142,8 +142,14 @@ object TimeOfDayProfiler {
 
     const val BUCKET_COUNT = 24 / BUCKET_HOURS
 
-    /** Coverage buckets a fully recorded hour contains. */
-    private const val BUCKETS_PER_HOUR = 12
+    /**
+     * Coverage buckets a fully recorded hour contains.
+     *
+     * Taken from the calculator rather than restated here: the rollups count
+     * their buckets at its width, and a second copy of that number is a second
+     * thing to forget when the width changes. It changed once already.
+     */
+    private val BUCKETS_PER_HOUR = StatisticsCalculator.COVERAGE_BUCKETS_PER_HOUR
 
     fun of(bins: List<HourlyBin>): TimeOfDayProfile {
         if (bins.isEmpty()) return TimeOfDayProfile.Empty
@@ -196,7 +202,7 @@ object TimeOfDayProfiler {
             inSlice.forEach { GlucoseHistogram.merge(merged, it.bins) }
 
             val sliceDays = inSlice.map { it.localDate }.toHashSet().size
-            // An hour is fully covered at twelve five-minute buckets, and a slice
+            // An hour is fully covered at a bucket per quarter of it, and a slice
             // spans its own hours on each of the days that contributed.
             val expected = sliceDays * spanHours * BUCKETS_PER_HOUR
 

@@ -493,13 +493,18 @@ class GlucoseRepository(
             low = thresholds.lowMgdl,
             high = thresholds.highMgdl,
             veryHigh = thresholds.veryHighMgdl,
+            bucketMillis = StatisticsCalculator.COVERAGE_BUCKET_MILLIS,
+            dayMillis = DAY_MILLIS,
         )
         if (row.total == 0) return GlucoseStatistics.Empty
 
         val total = row.total.toDouble()
+        val span = endMillis - startMillis
         val expectedBuckets =
-            ((endMillis - startMillis) / StatisticsCalculator.COVERAGE_BUCKET_MILLIS)
-                .coerceAtLeast(1)
+            (span / StatisticsCalculator.COVERAGE_BUCKET_MILLIS).coerceAtLeast(1)
+        // Rounded up, so a window of 45 days and a minute is still 45 days to
+        // compare a day count against rather than 46.
+        val windowDays = ((span + DAY_MILLIS - 1) / DAY_MILLIS).toInt().coerceAtLeast(1)
 
         return GlucoseStatistics(
             readingCount = row.total,
@@ -512,6 +517,7 @@ class GlucoseRepository(
                 Zone.VERY_HIGH to row.veryHigh / total,
             ),
             coverage = (row.buckets.toDouble() / expectedBuckets).coerceIn(0.0, 1.0),
+            daysWithData = row.days.coerceIn(0, windowDays),
         )
     }
 
@@ -793,7 +799,13 @@ class GlucoseRepository(
      * table empty rather than trying to backfill inside a schema migration.
      */
     suspend fun ensureRollups() {
-        rollups?.rebuildIfEmpty(state.value.sensor)
+        val writer = rollups ?: return
+        if (settings.rollupFormatVersionOnce() < ROLLUP_FORMAT_VERSION) {
+            writer.rebuildAll(state.value.sensor)
+            settings.saveRollupFormatVersion(ROLLUP_FORMAT_VERSION)
+            return
+        }
+        writer.rebuildIfEmpty(state.value.sensor)
     }
 
     private fun sourceFor(credentials: LibreLinkUpCredentials): LibreLinkUpSource {
@@ -832,6 +844,21 @@ class GlucoseRepository(
          * every window is aggregated in SQL rather than loaded.
          */
         const val HISTORY_RETENTION_MILLIS = 730L * 24 * 60 * 60 * 1000
+
+        private const val DAY_MILLIS = 24L * 60 * 60 * 1000
+
+        /**
+         * The shape of what the rollup table stores, bumped when that meaning
+         * changes rather than when the schema does.
+         *
+         * Version 1: coverage buckets went from five minutes wide to fifteen.
+         * Rows written under the old width counted up to twelve to the hour and
+         * would be read against an expectation of four, so every hour of old
+         * history would have read as fully covered. The table is derived from the
+         * readings, which are kept for two years, so the answer is to build it
+         * again rather than to try to convert it.
+         */
+        const val ROLLUP_FORMAT_VERSION = 1
 
         /** Only need enough context to find a reading ~5 minutes back. */
         const val DELTA_LOOKBACK_MILLIS = 30L * 60 * 1000

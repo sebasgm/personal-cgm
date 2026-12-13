@@ -171,7 +171,7 @@
     <string name="err_offline">Sin conexión</string>
     <string name="err_unexpected">Respuesta inesperada de la API</string>
     <string name="log_day_summary">prom %1$s · en rango %2$d%% · %3$d lecturas</string>
-    <string name="trends_coverage_based_on">Basado en aproximadamente %1$s de %2$d días (%3$d%% de cobertura)</string>
+    <string name="trends_coverage_based_on">Con datos en %1$d de %2$d días · %3$d%% del tiempo registrado</string>
     <string name="trends_a1c_needs_days">Ambos necesitan unos %1$d días de datos para significar algo; esta ventana es de %2$d.</string>
     <string name="alarm_title_urgent_low">Bajo urgente — %1$s</string>
     <string name="alarm_title_low">Bajo — %1$s</string>

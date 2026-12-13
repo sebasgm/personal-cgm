@@ -94,11 +94,26 @@ class DashboardTest {
     }
 
     @Test
-    fun `reports low coverage honestly for a sparse twelve-hour window`() {
-        // What LibreLinkUp actually returns: about twelve hours at 15-minute spacing.
+    fun `fifteen-minute spacing is a full window, not a sparse one`() {
+        // What LibreLinkUp actually returns: about twelve hours at 15-minute
+        // spacing, which for this sensor is every value it has. This used to read
+        // as 33% covered and unreliable, because coverage was counted in
+        // five-minute buckets that the graph can never fill. The honest caveat
+        // about this window is its length — twelve hours — and the page says that
+        // in prose; its cadence is not a defect.
         val dto = buildDashboard(result(history = series(48, 15)), now)
-        assertTrue(dto.stats.coverage < 0.7, "coverage was ${dto.stats.coverage}")
-        assertTrue(!dto.stats.reliable, "a 15-minute-spaced window must not read as reliable")
+        assertTrue(dto.stats.coverage > 0.9, "coverage was ${dto.stats.coverage}")
+        assertTrue(dto.stats.reliable)
+    }
+
+    @Test
+    fun `a real hole still reads as thin`() {
+        // Half an hour of readings at the end of a twelve-hour window: a gap is
+        // missing data at any bucket width, and must still be reported as such.
+        val sparse = series(60, 12).take(1) + series(6, 5)
+        val dto = buildDashboard(result(history = sparse), now)
+        assertTrue(dto.stats.coverage < 0.2, "coverage was ${dto.stats.coverage}")
+        assertTrue(!dto.stats.reliable)
     }
 
     @Test

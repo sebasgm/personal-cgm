@@ -388,7 +388,8 @@ object ReportBuilder {
     private const val HOUR_MILLIS = 60L * 60 * 1000
     private const val DAY_MILLIS = 24L * HOUR_MILLIS
     private const val HOURS_PER_DAY = 24
-    private const val BUCKETS_PER_HOUR = 12
+    /** Taken from the calculator rather than restated: see COVERAGE_BUCKET_MILLIS. */
+    private val BUCKETS_PER_HOUR = StatisticsCalculator.COVERAGE_BUCKETS_PER_HOUR
 
     private val DAY = DateTimeFormatter.ofPattern("d MMM yyyy")
     private val MONTH = DateTimeFormatter.ofPattern("MMMM yyyy")

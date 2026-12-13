@@ -171,7 +171,7 @@
     <string name="err_offline">Offline</string>
     <string name="err_unexpected">Unexpected API response</string>
     <string name="log_day_summary">avg %1$s · in range %2$d%% · %3$d readings</string>
-    <string name="trends_coverage_based_on">Based on roughly %1$s of %2$d days (%3$d%% coverage)</string>
+    <string name="trends_coverage_based_on">Data on %1$d of %2$d days · %3$d%% of the time recorded</string>
     <string name="trends_a1c_needs_days">Both need about %1$d days of data to mean anything; this window is %2$d.</string>
     <string name="alarm_title_urgent_low">Urgent low — %1$s</string>
     <string name="alarm_title_low">Low — %1$s</string>

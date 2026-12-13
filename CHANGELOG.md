@@ -11,6 +11,41 @@ was actually running — which matters most for the builds that are sideloaded o
 the developer's own phone. A version that has been tagged carries its date; one that has only
 been built carries `unreleased` in place of a date, and the number is still there.
 
+## [3.8.2] - unreleased
+
+### Fixed
+
+- **The time-in-range percentages add up to 100.** Each band was rounded on its
+  own, so five numbers that are parts of one whole drifted apart from it: a
+  window split 12.5 / 12.5 / 50 / 12.5 / 12.5 per cent had every band round up
+  and printed a column totalling 102. The bands are now apportioned together by
+  the largest-remainder method — floor every share, then give the points left
+  over to the shares that lost most in the flooring — so the column sums to
+  exactly 100 for any split, and a band never entered stays at zero instead of
+  being handed a point. The same fix went into the web dashboard, whose list had
+  the same arithmetic.
+
+- **Coverage is measured in quarter hours, which is the cadence the data
+  actually arrives at.** It was counted in five-minute buckets, and a stretch
+  recovered from LibreLinkUp's graph can never fill more than one bucket in
+  three of those — so every hour the phone spent asleep and then filled in from
+  history scored 33% covered when nothing was missing from it. Long windows are
+  mostly made of such stretches, which is why ninety days read far emptier than
+  forty-five of the same history. A quarter hour is how "time CGM active" is
+  reckoned for a sensor whose own history is quarter-hourly. The hourly rollups
+  store their bucket count at this width too, so they are rebuilt once from the
+  readings on the next start; nothing is lost, since the readings behind them are
+  kept for two years.
+
+- **"Of 45 days" is now a count of days rather than coverage multiplied out.**
+  The Trends notice took the coverage fraction, multiplied it by the window's
+  length and printed the result as days, so forty-five days of data with twenty
+  minutes missing a night reported "44 of 45 days" — and no day was missing. The
+  card now states both facts side by side: how many days of the window hold any
+  reading at all, and how much of its time was recorded. A day absent entirely
+  and a day with gaps in it are not the same thing, and only the first number can
+  tell them apart.
+
 ## [3.8.1] - 2026-11-30
 
 ### Changed

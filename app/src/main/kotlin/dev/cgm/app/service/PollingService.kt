@@ -292,7 +292,8 @@ class PollingService : LifecycleService() {
 
         // Bring the hourly summaries in line with the readings table before the
         // first poll. A no-op once they agree; the backfill path after the
-        // migration that created the table empty.
+        // migration that created the table empty, and the one place the table is
+        // built again when the meaning of what it stores changes.
         runCatching { repository.ensureRollups() }
         // Housekeeping beside the rollups: photographs expire long before the
         // readings do, and the meals they belonged to are kept either way.

@@ -137,7 +137,9 @@ function render() {
 
   const stats = d.stats;
   document.querySelectorAll('.strip').forEach((s) => (s.dataset.reliable = stats.reliable));
-  $('tir').textContent = pct(stats.zones.IN_RANGE);
+  // The apportioned figure, so the headline and the list below cannot disagree.
+  $('tir').textContent =
+    stats.zones.IN_RANGE == null ? '—' : `${zonePercents(stats.zones).IN_RANGE}%`;
   $('avg').textContent = stats.mean == null ? '—' : Math.round(stats.mean);
   $('sensor').textContent = d.sensorDay == null ? '—' : `day ${d.sensorDay}/14`;
 
@@ -183,15 +185,50 @@ function renderCoverage(d) {
 }
 
 function renderZones(stats) {
+  const percents = zonePercents(stats.zones);
   $('zones').innerHTML = ZONE_ORDER.map((zone) => {
     const fraction = stats.zones[zone] || 0;
     return `<div class="zone-row">
       <span class="name">${ZONE_LABEL[zone]}</span>
       <span class="bar"><span class="fill" style="width:${(fraction * 100).toFixed(1)}%;
         background:var(${ZONE_VAR[zone]})"></span></span>
-      <span class="pct">${pct(fraction)}</span>
+      <span class="pct">${percents[zone]}%</span>
     </div>`;
   }).join('');
+}
+
+/**
+ * Whole percentages for the bands that add up to exactly 100.
+ *
+ * Largest remainder, the same method the phone app uses: floor every share, then
+ * give the points left over to whichever bands lost most in the flooring.
+ * Rounding each band on its own drifts — 12.5, 12.5, 50, 12.5, 12.5 all round up
+ * and the column reads 102 — and a list of percentages that does not sum to 100
+ * is read as the page not being able to add up.
+ */
+function zonePercents(zones) {
+  const shares = ZONE_ORDER
+    .map((zone) => [zone, zones[zone] || 0])
+    .filter(([, share]) => share > 0);
+  const total = shares.reduce((sum, [, share]) => sum + share, 0);
+  const percents = {};
+  ZONE_ORDER.forEach((zone) => (percents[zone] = 0));
+  if (total <= 0) return percents;
+
+  const exact = shares.map(([zone, share]) => [zone, (share / total) * 100]);
+  exact.forEach(([zone, value]) => (percents[zone] = Math.floor(value)));
+
+  let unspent = 100 - Object.values(percents).reduce((a, b) => a + b, 0);
+  exact
+    .map(([zone, value]) => [zone, value - Math.floor(value)])
+    .sort((a, b) => b[1] - a[1] || ZONE_ORDER.indexOf(a[0]) - ZONE_ORDER.indexOf(b[0]))
+    .forEach(([zone]) => {
+      if (unspent <= 0) return;
+      percents[zone] += 1;
+      unspent -= 1;
+    });
+
+  return percents;
 }
 
 const pct = (fraction) => (fraction == null ? '—' : `${Math.round(fraction * 100)}%`);

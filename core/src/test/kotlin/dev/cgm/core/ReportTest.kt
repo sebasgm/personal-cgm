@@ -21,7 +21,7 @@ class ReportBuilderTest {
         localHour = 0,
         bins = GlucoseHistogram.of(List(count) { value }),
         readingCount = count,
-        coverageBuckets = 12,
+        coverageBuckets = StatisticsCalculator.COVERAGE_BUCKETS_PER_HOUR,
     ) to startMillis
 
     private fun build(
@@ -191,12 +191,12 @@ class ReportBuilderTest {
         val early = HourlyBin(
             localDate = "2026-09-01", localHour = 2,
             bins = GlucoseHistogram.of(List(12) { 90.0 }),
-            readingCount = 12, coverageBuckets = 12,
+            readingCount = 12, coverageBuckets = StatisticsCalculator.COVERAGE_BUCKETS_PER_HOUR,
         ) to at("2026-09-01T02:00")
         val afternoon = HourlyBin(
             localDate = "2026-09-01", localHour = 14,
             bins = GlucoseHistogram.of(List(12) { 210.0 }),
-            readingCount = 12, coverageBuckets = 12,
+            readingCount = 12, coverageBuckets = StatisticsCalculator.COVERAGE_BUCKETS_PER_HOUR,
         ) to at("2026-09-01T14:00")
 
         val bands = build(spec, listOf(early, afternoon)).ranges.single().bands
@@ -244,7 +244,7 @@ class ReportExportTest {
         val bin = HourlyBin(
             localDate = "", localHour = 8,
             bins = GlucoseHistogram.of(List(12) { 120.0 } + List(4) { 250.0 }),
-            readingCount = 16, coverageBuckets = 12,
+            readingCount = 16, coverageBuckets = StatisticsCalculator.COVERAGE_BUCKETS_PER_HOUR,
         )
         val start = LocalDateTime.parse("2026-09-24T00:00").atZone(madrid).toInstant().toEpochMilli()
         ReportBuilder.build(
@@ -365,7 +365,7 @@ class ReportExportTest {
                 HourlyBin(
                     localDate = "2026-09-24", localHour = 8,
                     bins = GlucoseHistogram.of(List(12) { 120.0 } + List(4) { 250.0 }),
-                    readingCount = 16, coverageBuckets = 12,
+                    readingCount = 16, coverageBuckets = StatisticsCalculator.COVERAGE_BUCKETS_PER_HOUR,
                 )
             ),
             hourStartMillis = { start + 8 * 3_600_000L },
@@ -436,7 +436,7 @@ class ReportExportTest {
                 HourlyBin(
                     localDate = "2026-09-01", localHour = 8,
                     bins = GlucoseHistogram.of(List(12) { 120.0 }),
-                    readingCount = 12, coverageBuckets = 12,
+                    readingCount = 12, coverageBuckets = StatisticsCalculator.COVERAGE_BUCKETS_PER_HOUR,
                 )
             ),
             hourStartMillis = { start + 8 * 3_600_000L },
@@ -529,7 +529,7 @@ class ReportExportTest {
                 HourlyBin(
                     localDate = "2026-09-01", localHour = 8,
                     bins = GlucoseHistogram.of(List(12) { 120.0 }),
-                    readingCount = 12, coverageBuckets = 12,
+                    readingCount = 12, coverageBuckets = StatisticsCalculator.COVERAGE_BUCKETS_PER_HOUR,
                 )
             ),
             hourStartMillis = { start + 8 * 3_600_000L },
